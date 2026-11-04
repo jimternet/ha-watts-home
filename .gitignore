@@ -6,3 +6,16 @@ __pycache__/
 .coverage
 .ruff_cache/
 .DS_Store
+
+# Never publish app binaries, decompiled/extracted app code, raw captures or credentials
+*.apk
+*.xapk
+*.apks
+*.dll
+*.so
+*.blob
+decompiled/
+extracted/
+FINDINGS.md
+token.json
+pending_login.json
