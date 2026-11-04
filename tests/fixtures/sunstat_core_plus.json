@@ -1,0 +1,152 @@
+{
+  "data": {
+    "Sensors": {
+      "Room": {
+        "Val": 70,
+        "Status": "Okay"
+      },
+      "Floor": {
+        "Val": 70,
+        "Status": "Okay"
+      }
+    },
+    "State": {
+      "Op": "Off",
+      "Sub": "None"
+    },
+    "Mode": {
+      "Active": 1,
+      "Val": "Heat",
+      "Enum": [
+        "Off",
+        "Heat"
+      ]
+    },
+    "Target": {
+      "Active": 1,
+      "Sensor": "Floor",
+      "Hold": 0,
+      "Heat": 70,
+      "Cool": null,
+      "Min": 40,
+      "Max": 85,
+      "Steps": 1
+    },
+    "SchedEnable": {
+      "Active": 1,
+      "Val": "Off",
+      "Enum": [
+        "Off",
+        "On"
+      ]
+    },
+    "Schedule": {
+      "SchedActive": 0,
+      "HeatActive": 1,
+      "CoolActive": 0,
+      "FloorActive": 0,
+      "Grp": null,
+      "Event": null,
+      "Grp1": {
+        "Days": "MTWRF",
+        "W": {
+          "T": "06:00",
+          "H": 80
+        },
+        "L": {
+          "T": "08:00",
+          "H": 65
+        },
+        "R": {
+          "T": "17:00",
+          "H": 80
+        },
+        "S": {
+          "T": "22:00",
+          "H": 65
+        }
+      },
+      "Grp2": {
+        "Days": "AS",
+        "W": {
+          "T": "07:00",
+          "H": 80
+        },
+        "L": {
+          "T": "10:00",
+          "H": 65
+        },
+        "R": {
+          "T": "16:00",
+          "H": 80
+        },
+        "S": {
+          "T": "22:00",
+          "H": 65
+        }
+      },
+      "Grp3": {},
+      "Grp4": {},
+      "Grp5": {},
+      "Grp6": {},
+      "Grp7": {},
+      "HeatMin": 40,
+      "HeatMax": 99,
+      "TempSteps": 1,
+      "TimeSteps": 10
+    },
+    "Energy": {
+      "Heat": {
+        "Daily": [
+          4,
+          3,
+          0,
+          0,
+          2,
+          4,
+          5
+        ],
+        "Monthly": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          6,
+          12,
+          0
+        ]
+      }
+    },
+    "TempUnits": {
+      "Active": 1,
+      "Val": "F",
+      "Enum": [
+        "F",
+        "C"
+      ]
+    },
+    "Units": "Imperial",
+    "DateTime": "2026-11-04T04:13:19Z",
+    "TZOffset": -21600
+  },
+  "isConnected": true,
+  "deviceId": "dev-sunstat",
+  "name": "Bathroom Floor",
+  "modelId": 15,
+  "modelNumber": "SunstatCorePlus",
+  "deviceType": "Thermostat",
+  "deviceTypeId": 2,
+  "location": {
+    "locationId": "loc-1",
+    "name": "My Location",
+    "awayState": 0,
+    "userType": 1
+  },
+  "imageUrl": null,
+  "isShared": false
+}

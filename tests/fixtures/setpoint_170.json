@@ -1,0 +1,17 @@
+{
+  "_comment": "Synthetic, shaped from DeviceSetpointControl170 (not a capture).",
+  "deviceId": "dev-170",
+  "name": "Boiler Setpoint",
+  "modelId": 18,
+  "deviceType": "SetpointControl",
+  "isConnected": true,
+  "location": {"locationId": "loc-1", "name": "My Location"},
+  "data": {
+    "Mode": {"Val": "Heat", "Enum": ["Off", "Heat"]},
+    "TempUnits": {"Val": "F"},
+    "State": {"Op": "Idle", "Sub": "None"},
+    "Target": {"Heat": 140, "HeatMinLimit": 50, "HeatMaxLimit": 180},
+    "Sensors": {"Water": {"Val": 138, "Status": "Okay"}},
+    "Schedule": {"TempSteps": 1}
+  }
+}

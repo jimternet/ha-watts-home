@@ -1,0 +1,100 @@
+# Watts Home for Home Assistant
+
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
+[![Tests](https://github.com/jimternet/ha-watts-home/actions/workflows/tests.yml/badge.svg)](https://github.com/jimternet/ha-watts-home/actions/workflows/tests.yml)
+[![Validate](https://github.com/jimternet/ha-watts-home/actions/workflows/validate.yml/badge.svg)](https://github.com/jimternet/ha-watts-home/actions/workflows/validate.yml)
+
+Unofficial Home Assistant integration for thermostats and controls managed by the **Watts Home** app:
+SunStat, tekmar and Watts floor-heating thermostats, setpoint controls and snowmelt controllers.
+
+> **Unofficial.** Not affiliated with or endorsed by Watts Water Technologies. It uses the same cloud API
+> the Watts Home app uses. That API isn't published or supported for third parties, so it can change without notice.
+
+## Features
+
+- **Climate** entity per thermostat: off / heat / cool / heat-cool (whichever your device offers), an
+  emergency-heat preset where available, setpoints, fan mode, current temperature and humidity, and whether
+  it's heating, cooling or idle.
+- Setpoint changes behave like the app: with the device schedule **on**, a change is a temporary hold.
+  With the schedule **off**, it becomes the new setpoint.
+- **Sensors** for each connected probe (room, floor, outdoor, slab, water) and humidity.
+- **Diagnostics** download with the raw device data (sign-in tokens and your address are removed).
+- Polls the Watts cloud every 60 seconds. No local or Bluetooth control: the devices only talk to the cloud.
+
+### Devices
+
+| Device | Status |
+|---|---|
+| SunStat Core Plus | Tested on real hardware (reading, setpoint, mode) |
+| SunStat / SunStat Gen IV / SunStat Baseboard | Should work (same data format as Core Plus); untested |
+| tekmar 561 / 562 / 563 / 564 thermostats | Should work; untested |
+| tekmar Setpoint Control 170 | Climate + water temperature; untested |
+| tekmar Snowmelt 670 / 671 | Sensors only so far |
+
+If you have one of the untested devices, open an issue with a **diagnostics download** attached
+(Settings → Devices & services → Watts Home → ⋮ → Download diagnostics).
+
+## Install with HACS
+
+1. HACS → ⋮ (top right) → **Custom repositories**.
+2. Repository: `https://github.com/jimternet/ha-watts-home`, Type: **Integration** → **Add**.
+3. Search HACS for **Watts Home** → **Download**, then restart Home Assistant.
+4. Settings → Devices & services → **Add integration** → **Watts Home**.
+
+Manual install: copy `custom_components/watts_home` into your HA `config/custom_components/` folder and restart.
+
+## Signing in
+
+Watts' sign-in only sends you back to an app-style address (`msal4b3a6465-…://auth?code=…`),
+which Home Assistant can't receive automatically. So setup has one copy-and-paste step:
+
+1. Click **Sign in to Watts** in the setup dialog and log in with your Watts Home account.
+2. The browser then tries to open an address starting with `msal4b3a6465-94dd-47c2-976c-18bc29c53c2f://auth`
+   and shows an error, or nothing at all. That's expected.
+3. Copy that address and paste it into the setup dialog:
+   - **Chrome / Edge:** open DevTools (F12 / ⌥⌘I) → **Console** *before* you sign in. Copy the
+     `Failed to launch 'msal…'` line. Pasting the whole line is fine.
+   - **Safari / Firefox:** copy it from the address bar or the error page.
+
+The code expires within a few minutes and works once. If it fails, the dialog gives you a fresh link.
+After that, Home Assistant keeps you signed in and asks you to sign in again only if Watts revokes the session.
+
+## Development
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements_test.txt ruff
+.venv/bin/pytest tests                     # offline suite: API library + HA integration
+.venv/bin/ruff check custom_components tests tests_live scripts
+```
+
+See [TESTING.md](TESTING.md) for the full test plan, including the opt-in live tests against a real account:
+
+```bash
+.venv/bin/python scripts/watts_cli.py login        # once; stores a token in ~/.config/watts_home/
+WATTS_LIVE=1 .venv/bin/pytest -p no:homeassistant tests_live -v
+```
+
+`scripts/watts_cli.py` is a command-line client on the same code: `list`, `dump` (raw JSON),
+`mode`, `temp`, `resume`.
+
+### Layout
+
+```
+custom_components/watts_home/
+  api/            async Watts Home client with no Home Assistant imports (can become its own PyPI package)
+  config_flow.py  sign-in UI      coordinator.py  polling
+  climate.py      sensor.py       diagnostics.py
+scripts/          watts_cli.py
+tests/            offline tests (pytest-homeassistant-custom-component)
+tests_live/       opt-in tests against the real cloud
+```
+
+## Known gaps
+
+- Location home/away (the client supports it; no entity yet), schedule editing, snowmelt controls,
+  demand-response opt-out, energy usage sensors.
+- Brand icon not yet submitted to `home-assistant/brands`.
+
+## License
+
+MIT

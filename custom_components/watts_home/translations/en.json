@@ -1,0 +1,30 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to Watts Home",
+        "description": "1. Open this link and sign in with your Watts Home account: [Sign in to Watts]({auth_url})\n2. After you sign in, the browser tries to open an address starting with `msal4b3a6465-…://auth`. It shows an error or does nothing. That's expected.\n3. Copy that address and paste it below.\n   - **Chrome / Edge:** open DevTools → **Console** before signing in, then copy the `Failed to launch 'msal…'` line (the whole line is fine).\n   - **Safari / Firefox:** copy it from the address bar or the error page.",
+        "data": {
+          "redirect_url": "Redirect address (or just the code)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in to Watts Home again",
+        "description": "Your Watts Home sign-in expired. [Sign in to Watts]({auth_url}), then paste the `msal…://auth` address (or Chrome's `Failed to launch 'msal…'` console line) below.",
+        "data": {
+          "redirect_url": "Redirect address (or just the code)"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Sign-in failed or the code expired. Use the new link above and paste the address right after signing in.",
+      "cannot_connect": "Could not reach Watts. Check your connection and try again.",
+      "unknown": "Unexpected error. Check the Home Assistant log."
+    },
+    "abort": {
+      "already_configured": "This Watts Home account is already set up.",
+      "reauth_successful": "Signed in again.",
+      "unique_id_mismatch": "That's a different Watts account from the one this entry uses."
+    }
+  }
+}

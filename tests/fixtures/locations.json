@@ -1,0 +1,12 @@
+[
+  {
+    "locationId": "loc-1",
+    "ownerId": "owner-1",
+    "name": "My Location",
+    "awayState": 0,
+    "isDefault": true,
+    "supportsAway": true,
+    "devicesCount": 4,
+    "address": {"address": "1 Test St", "city": "Testville", "zipcode": "00000"}
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "_comment": "Synthetic, shaped from the decompiled app's models (not a capture).",
+  "deviceId": "dev-tekmar",
+  "name": "Living Room",
+  "modelId": 8,
+  "deviceType": "Thermostat",
+  "isConnected": true,
+  "location": {"locationId": "loc-1", "name": "My Location"},
+  "data": {
+    "Mode": {"Active": 1, "Val": "Heat", "Enum": ["Off", "Heat", "Cool", "Auto", "Emer"]},
+    "Fan": {"Active": 1, "Val": "Auto", "Enum": ["Auto", "On"]},
+    "TempUnits": {"Active": 1, "Val": "F", "Enum": ["F", "C"]},
+    "State": {"Op": "Heat", "Sub": "None"},
+    "Target": {"Sensor": "Room", "Hold": 0, "Heat": 68, "Cool": 76},
+    "Sensors": {
+      "Room": {"Val": 66.5, "Status": "Okay"},
+      "Outdoor": {"Val": 31, "Status": "Okay"},
+      "Floor": {"Val": null, "Status": "Absent"},
+      "Slab": {"Val": 50, "Status": "Short"},
+      "RH": {"Val": 38}
+    },
+    "Schedule": {"HeatMin": 45, "HeatMax": 90, "CoolMin": 50, "CoolMax": 95, "TempSteps": 1},
+    "SchedEnable": {"Active": 1, "Val": "On", "Enum": ["Off", "On"]}
+  }
+}

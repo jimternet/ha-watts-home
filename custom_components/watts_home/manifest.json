@@ -1,0 +1,14 @@
+{
+  "domain": "watts_home",
+  "name": "Watts Home",
+  "codeowners": [
+    "@jimternet"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/jimternet/ha-watts-home",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/jimternet/ha-watts-home/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

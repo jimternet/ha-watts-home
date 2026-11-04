@@ -1,0 +1,24 @@
+[project]
+name = "ha-watts-home"
+version = "0.1.0"
+description = "Unofficial Home Assistant integration for Watts Home (tekmar / SunStat) thermostats"
+requires-python = ">=3.13"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["live: talks to the real Watts cloud (tests_live/, opt-in)"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# CLI and live tests are one-shot scripts: a blocking input()/file read is fine there.
+"scripts/*" = ["ASYNC"]
+"tests_live/*" = ["ASYNC"]

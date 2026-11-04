@@ -1,0 +1,16 @@
+{
+  "_comment": "Synthetic, shaped from DeviceSnowmelt670 (not a capture).",
+  "deviceId": "dev-snow",
+  "name": "Driveway",
+  "modelId": 3,
+  "deviceType": "Snowmelt",
+  "isConnected": true,
+  "location": {"locationId": "loc-1", "name": "My Location"},
+  "data": {
+    "Mode": {"Val": "Idle"},
+    "TempUnits": {"Val": "F"},
+    "State": {"Op": "Idle", "Sub": "None"},
+    "Sensors": {"Slab": {"Val": 34, "Status": "Okay"}, "Outdoor": {"Val": 28, "Status": "Okay"}},
+    "Schedule": {}
+  }
+}
