@@ -9,7 +9,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import TokenManager, TokenSet, WattsHomeClient
 from .const import CONF_TOKEN
-from .coordinator import WattsHomeCoordinator
+from .coordinator import WattsHomeCoordinator, scan_interval
 
 PLATFORMS: list[Platform] = [Platform.CLIMATE, Platform.SENSOR]
 
@@ -28,7 +28,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: WattsHomeConfigEntry) ->
     entry.runtime_data = coordinator
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True
+
+
+async def _async_options_updated(hass: HomeAssistant, entry: WattsHomeConfigEntry) -> None:
+    """Apply a new poll interval. Token saves also land here, so only act on a real change."""
+    coordinator = entry.runtime_data
+    new = scan_interval(entry)
+    if new != coordinator.base_interval:
+        coordinator.base_interval = new
+        if not coordinator.failures:
+            coordinator.update_interval = new
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: WattsHomeConfigEntry) -> bool:

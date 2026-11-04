@@ -19,12 +19,24 @@
     "error": {
       "invalid_auth": "Sign-in failed or the code expired. Use the new link above and paste the address right after signing in.",
       "cannot_connect": "Could not reach Watts. Check your connection and try again.",
-      "unknown": "Unexpected error. Check the Home Assistant log."
+      "unknown": "Unexpected error. Check the Home Assistant log.",
+      "rate_limited": "Watts is asking for fewer requests right now. Wait a few minutes, use the new link above and try again."
     },
     "abort": {
       "already_configured": "This Watts Home account is already set up.",
       "reauth_successful": "Signed in again.",
       "unique_id_mismatch": "That's a different Watts account from the one this entry uses."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Watts Home options",
+        "description": "How often Home Assistant asks the Watts cloud for updates. The Watts app uses 120 seconds. Shorter intervals mean more requests to Watts.",
+        "data": {
+          "scan_interval": "Update interval (seconds, 60–600)"
+        }
+      }
     }
   }
 }

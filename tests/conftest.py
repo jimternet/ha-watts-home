@@ -55,7 +55,7 @@ def auto_enable_custom_integrations(enable_custom_integrations):
 class Http:
     """Thin wrapper over HA's AiohttpClientMocker that can return a sequence of responses per URL.
 
-    Each response is a dict with optional status/json/text/exc. The last one repeats.
+    Each response is a dict with optional status/json/text/exc/headers. The last one repeats.
     """
 
     def __init__(self) -> None:
@@ -68,7 +68,8 @@ class Http:
         async def side_effect(m, u, data):
             spec = remaining.pop(0) if len(remaining) > 1 else remaining[0]
             return AiohttpClientMockResponse(
-                m, u, status=spec.get("status", 200), json=spec.get("json"), text=spec.get("text"), exc=spec.get("exc")
+                m, u, status=spec.get("status", 200), json=spec.get("json"), text=spec.get("text"), exc=spec.get("exc"),
+                headers=spec.get("headers"),
             )
 
         self.mock.request(method, url, side_effect=side_effect)

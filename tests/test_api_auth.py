@@ -18,8 +18,12 @@ from custom_components.watts_home.api.auth import (
     extract_code,
     generate_pkce,
 )
-from custom_components.watts_home.api.const import API_APP, CLIENT_ID, REDIRECT_URI, TENANT, TOKEN_URL
-from custom_components.watts_home.api.exceptions import WattsHomeAuthError, WattsHomeConnectionError
+from custom_components.watts_home.api.const import API_APP, CLIENT_ID, REDIRECT_URI, TENANT, TOKEN_URL, USER_AGENT
+from custom_components.watts_home.api.exceptions import (
+    WattsHomeAuthError,
+    WattsHomeConnectionError,
+    WattsHomeRateLimitError,
+)
 
 from .conftest import make_jwt
 
@@ -144,3 +148,26 @@ def test_a10_tokenset_roundtrip_and_subject():
     assert TokenSet.from_dict(t.as_dict()) == t
     assert t.subject == "s1"
     assert TokenSet("not-a-jwt", "r", 0).subject is None
+
+
+# Temporary sign-in-service failures must not force a new sign-in (TESTING.md A11–A13) ----
+async def test_a11_token_endpoint_outage_is_connection_error(http):
+    http.add("post", TOKEN_URL, {"status": 503, "text": "<html>Service Unavailable</html>"})
+    manager = TokenManager(http.session, TokenSet("OLD", "RT", time.time() - 10))
+    with pytest.raises(WattsHomeConnectionError):
+        await manager.async_get_access_token()
+    assert manager.tokens.refresh_token == "RT"
+
+
+async def test_a12_token_endpoint_429_is_rate_limit(http):
+    http.add("post", TOKEN_URL, {"status": 429, "text": "", "headers": {"Retry-After": "60"}})
+    with pytest.raises(WattsHomeRateLimitError) as err:
+        await exchange_code(http.session, "CODE", "V")
+    assert err.value.retry_after == 60
+
+
+async def test_a13_non_json_rejection_is_auth_error_and_sends_user_agent(http):
+    http.add("post", TOKEN_URL, {"status": 400, "text": "<html>Bad Request</html>"})
+    with pytest.raises(WattsHomeAuthError, match="HTTP 400"):
+        await exchange_code(http.session, "CODE", "V")
+    assert http.calls("post")[0][3]["User-Agent"] == USER_AGENT

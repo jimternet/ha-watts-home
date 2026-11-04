@@ -19,7 +19,7 @@ SunStat, tekmar and Watts floor-heating thermostats, setpoint controls and snowm
   With the schedule **off**, it becomes the new setpoint.
 - **Sensors** for each connected probe (room, floor, outdoor, slab, water) and humidity.
 - **Diagnostics** download with the raw device data (sign-in tokens and your address are removed).
-- Polls the Watts cloud every 60 seconds. No local or Bluetooth control: the devices only talk to the cloud.
+- Polls the Watts cloud every 120 seconds by default. No local or Bluetooth control: the devices only talk to the cloud.
 
 ### Devices
 
@@ -58,6 +58,22 @@ which Home Assistant can't receive automatically. So setup has one copy-and-past
 
 The code expires within a few minutes and works once. If it fails, the dialog gives you a fresh link.
 After that, Home Assistant keeps you signed in and asks you to sign in again only if Watts revokes the session.
+
+## API load
+
+The integration tries to look like one more phone running the Watts app, not a scraper:
+
+- **One poll** is one `GET /Location` plus one `GET /Location/{id}/Devices` per home. All devices in a
+  home come back in that one call. With one home that's about **1,450 requests a day** at the default 120 s,
+  plus a token refresh roughly every 15 minutes.
+- **Interval:** 120 s by default, the same as the app's home screen. Change it under
+  Settings → Devices & services → Watts Home → **Configure** (60–600 s).
+- **Changes** (temperature, mode, fan) send one `PATCH` and then refresh once. Home Assistant spaces
+  those refreshes at least 10 s apart.
+- **Backoff:** when Watts is down or slow, the interval doubles after each failure up to 15 minutes.
+  If Watts sends `Retry-After`, the integration waits that long (up to an hour). It goes back to normal after the first success.
+- **Sign-in revoked:** polling stops until you sign in again.
+- **Identifies itself** with `User-Agent: ha-watts-home/<version>`.
 
 ## Development
 

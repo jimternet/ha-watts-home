@@ -9,12 +9,14 @@ import aiohttp
 import pytest
 
 from custom_components.watts_home.api import TokenManager, TokenSet, WattsDevice, WattsHomeClient
-from custom_components.watts_home.api.const import API_BASE_URL, TOKEN_URL
+from custom_components.watts_home.api.const import API_BASE_URL, TOKEN_URL, USER_AGENT
 from custom_components.watts_home.api.exceptions import (
     WattsHomeApiError,
     WattsHomeAuthError,
     WattsHomeConnectionError,
+    WattsHomeRateLimitError,
 )
+from custom_components.watts_home.api.retry import parse_retry_after
 
 from .conftest import load_fixture
 
@@ -38,6 +40,7 @@ async def test_c1_headers_and_c2_envelope(http, client):
     headers = http.calls("get")[0][3]
     assert [loc.id for loc in locs] == ["l1"]
     assert headers["Authorization"] == "Bearer AT" and headers["Api-Version"] == "2.0"
+    assert headers["User-Agent"] == USER_AGENT and USER_AGENT.startswith("ha-watts-home/")
 
 
 async def test_c3_error_number(http, client):
@@ -178,3 +181,35 @@ async def test_non_envelope_and_empty_bodies(http, client):
     http.add("get", f"{API_BASE_URL}/Device/y", {"text": ""})
     assert (await client.get_device("x")).id == "x"
     assert await client.request("GET", "Device", "y") is None
+
+
+# Rate limiting (TESTING.md C14–C16) ------------------------------------------------
+async def test_c14_429_raises_rate_limit_with_retry_after(http, client):
+    http.add("get", f"{API_BASE_URL}/Location", {"status": 429, "text": "slow down", "headers": {"Retry-After": "90"}})
+    with pytest.raises(WattsHomeRateLimitError) as err:
+        await client.get_locations()
+    assert err.value.status == 429 and err.value.retry_after == 90
+    assert isinstance(err.value, WattsHomeApiError)  # callers that catch API errors still catch it
+    assert len(http.calls("get")) == 1  # no retry inside the client
+
+
+async def test_c15_503_keeps_retry_after(http, client):
+    http.add("get", f"{API_BASE_URL}/Location", {"status": 503, "text": "busy", "headers": {"Retry-After": "30"}})
+    with pytest.raises(WattsHomeApiError) as err:
+        await client.get_locations()
+    assert not isinstance(err.value, WattsHomeRateLimitError) and err.value.retry_after == 30
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(None, None), ("", None), ("120", 120), (" 5 ", 5), ("-3", 0), ("soon", None)],
+)
+def test_c16_parse_retry_after(value, expected):
+    assert parse_retry_after(value) == expected
+
+
+def test_c16_parse_retry_after_http_date():
+    from email.utils import formatdate
+
+    assert 55 <= parse_retry_after(formatdate(time.time() + 60, usegmt=True)) <= 60
+    assert parse_retry_after(formatdate(time.time() - 60, usegmt=True)) == 0

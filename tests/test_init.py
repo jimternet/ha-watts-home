@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from datetime import timedelta
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -12,10 +15,19 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.watts_home.api import TokenSet, WattsHomeApiError, WattsHomeAuthError, WattsHomeConnectionError
-from custom_components.watts_home.const import CONF_TOKEN, DOMAIN, UPDATE_INTERVAL
+from custom_components.watts_home.api import (
+    TokenSet,
+    WattsHomeApiError,
+    WattsHomeAuthError,
+    WattsHomeConnectionError,
+    WattsHomeRateLimitError,
+)
+from custom_components.watts_home.api.const import VERSION
+from custom_components.watts_home.const import CONF_SCAN_INTERVAL, CONF_TOKEN, DOMAIN
 
 from .conftest import token_dict
+
+UPDATE_INTERVAL = timedelta(seconds=120)  # default poll interval
 
 
 async def test_i1_setup_and_unload(hass: HomeAssistant, init_integration):
@@ -61,7 +73,7 @@ async def test_i5_poll_failure_then_recovery(hass: HomeAssistant, init_integrati
     assert hass.states.get("climate.bathroom_floor").state == STATE_UNAVAILABLE
 
     mock_api.error = None
-    freezer.tick(UPDATE_INTERVAL)
+    freezer.tick(init_integration.runtime_data.update_interval)  # backed off after the failure
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     assert hass.states.get("climate.bathroom_floor").state == "heat"
@@ -86,3 +98,91 @@ async def test_i6_device_registry(hass: HomeAssistant, init_integration, device_
     assert sunstat.manufacturer == "Watts" and sunstat.model == "SunStat Core Plus"
     assert sunstat.name == "Bathroom Floor"
     assert devices["dev-snow"].model == "tekmar Snowmelt 670"
+
+
+# Polling load and backoff (TESTING.md P1–P7) ----------------------------------------------
+async def _tick(hass, freezer, delta: timedelta) -> None:
+    freezer.tick(delta)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
+def _polls(mock_api) -> int:
+    return mock_api.get_locations.await_count
+
+
+async def test_p1_default_interval_matches_app(hass: HomeAssistant, freezer, init_integration, mock_api):
+    coordinator = init_integration.runtime_data
+    assert coordinator.update_interval == timedelta(seconds=120)
+    start = _polls(mock_api)
+    await _tick(hass, freezer, timedelta(seconds=60))
+    assert _polls(mock_api) == start  # nothing at 60 s
+    await _tick(hass, freezer, timedelta(seconds=60))
+    assert _polls(mock_api) == start + 1
+    # One locations call plus one devices call per location, per poll.
+    assert mock_api.get_location_devices.await_count == 2
+
+
+async def test_p2_interval_from_options(hass: HomeAssistant, us_units, config_entry, mock_api):
+    hass.config_entries.async_update_entry(config_entry, options={CONF_SCAN_INTERVAL: 300})
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert config_entry.runtime_data.update_interval == timedelta(seconds=300)
+
+
+async def test_p3_changing_options_applies_without_reload(hass: HomeAssistant, init_integration):
+    coordinator = init_integration.runtime_data
+    hass.config_entries.async_update_entry(init_integration, options={CONF_SCAN_INTERVAL: 600})
+    await hass.async_block_till_done()
+    assert init_integration.runtime_data is coordinator  # no reload, no extra sign-in traffic
+    assert coordinator.base_interval == coordinator.update_interval == timedelta(seconds=600)
+
+
+async def test_p4_failures_back_off_exponentially_then_reset(hass, init_integration, mock_api, freezer):
+    coordinator = init_integration.runtime_data
+    mock_api.error = WattsHomeConnectionError("down")
+    seen = []
+    for _ in range(5):
+        await _tick(hass, freezer, coordinator.update_interval)
+        seen.append(int(coordinator.update_interval.total_seconds()))
+    assert seen == [240, 480, 900, 900, 900]  # doubles, capped at 15 min
+
+    mock_api.error = None
+    await _tick(hass, freezer, coordinator.update_interval)
+    assert coordinator.update_interval == timedelta(seconds=120) and coordinator.failures == 0
+    assert hass.states.get("climate.bathroom_floor").state == "heat"
+
+
+async def test_p4_backoff_means_fewer_calls(hass, freezer, init_integration, mock_api):
+    mock_api.error = WattsHomeApiError("HTTP 500", status=500)
+    start = _polls(mock_api)
+    for _ in range(60):  # one simulated hour, a minute at a time
+        await _tick(hass, freezer, timedelta(minutes=1))
+    # 120 s, 240, 480, 900, 900, 900 ... => far fewer than the 30 polls a steady 120 s would make
+    assert _polls(mock_api) - start <= 7
+
+
+async def test_p5_retry_after_is_honoured_and_capped(hass, init_integration, mock_api, freezer):
+    coordinator = init_integration.runtime_data
+    mock_api.error = WattsHomeRateLimitError("429", retry_after=1800)
+    await _tick(hass, freezer, coordinator.update_interval)
+    assert coordinator.update_interval == timedelta(seconds=1800)  # longer than the 240 s backoff
+
+    mock_api.error = WattsHomeRateLimitError("429", retry_after=86400)
+    await _tick(hass, freezer, coordinator.update_interval)
+    assert coordinator.update_interval == timedelta(hours=1)
+
+
+async def test_p6_auth_failure_stops_polling(hass, init_integration, mock_api, freezer):
+    mock_api.error = WattsHomeAuthError("revoked")
+    await _tick(hass, freezer, UPDATE_INTERVAL)
+    after_failure = _polls(mock_api)
+    for _ in range(10):
+        await _tick(hass, freezer, timedelta(minutes=15))
+    assert _polls(mock_api) == after_failure
+    assert [f["context"]["source"] for f in hass.config_entries.flow.async_progress()] == ["reauth"]
+
+
+def test_p7_version_matches_manifest():
+    manifest = Path(__file__).parents[1] / "custom_components" / "watts_home" / "manifest.json"
+    assert json.loads(manifest.read_text())["version"] == VERSION

@@ -13,9 +13,15 @@ from typing import Any
 import aiohttp
 
 from .auth import TokenManager
-from .const import API_BASE_URL, API_VERSION
-from .exceptions import WattsHomeApiError, WattsHomeAuthError, WattsHomeConnectionError
+from .const import API_BASE_URL, API_VERSION, USER_AGENT
+from .exceptions import (
+    WattsHomeApiError,
+    WattsHomeAuthError,
+    WattsHomeConnectionError,
+    WattsHomeRateLimitError,
+)
 from .models import WattsDevice, WattsLocation, ci_get
+from .retry import parse_retry_after
 
 _LOGGER = logging.getLogger(__name__)
 _TIMEOUT = aiohttp.ClientTimeout(total=30)
@@ -42,6 +48,7 @@ class WattsHomeClient:
                 "Authorization": f"Bearer {token}",
                 "Api-Version": API_VERSION,
                 "Accept": "application/json",
+                "User-Agent": USER_AGENT,
             }
             try:
                 async with self._session.request(
@@ -49,6 +56,7 @@ class WattsHomeClient:
                 ) as resp:
                     text = await resp.text()
                     status = resp.status
+                    retry_after = parse_retry_after(resp.headers.get("Retry-After"))
             except (aiohttp.ClientError, TimeoutError) as err:
                 raise WattsHomeConnectionError(f"{method} {url} failed: {err}") from err
 
@@ -58,8 +66,12 @@ class WattsHomeClient:
                 continue
             if status == 401:
                 raise WattsHomeAuthError("The API rejected the access token.")
+            if status == 429:
+                raise WattsHomeRateLimitError(f"{method} {url} was rate limited (HTTP 429)", retry_after=retry_after)
             if status >= 400:
-                raise WattsHomeApiError(f"{method} {url} returned HTTP {status}: {text[:300]}", status=status)
+                err = WattsHomeApiError(f"{method} {url} returned HTTP {status}: {text[:300]}", status=status)
+                err.retry_after = retry_after  # 503 may carry Retry-After too
+                raise err
             break
 
         if not text:

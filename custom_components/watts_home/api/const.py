@@ -25,5 +25,11 @@ TOKEN_URL = f"{_B2C_BASE}/token"
 API_BASE_URL = "https://home.watts.com/api"
 API_VERSION = "2.0"
 
-# The app polls every 30 seconds (DeviceBase.PollingTime).
-APP_POLLING_SECONDS = 30
+# The app refreshes its device list every 120 s while it is open (DashboardViewModel) and an
+# open device screen every 30 s (PollingTimer).
+APP_DASHBOARD_POLLING_SECONDS = 120
+APP_DETAIL_POLLING_SECONDS = 30
+
+# Keep in step with manifest.json (a test checks). Identifies this client honestly to Watts.
+VERSION = "0.2.0"
+USER_AGENT = f"ha-watts-home/{VERSION} (+https://github.com/jimternet/ha-watts-home)"

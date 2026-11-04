@@ -29,8 +29,11 @@ Layer 3 runs before a release. It changes the real device and restores it afterw
 | A8 | `TokenManager` refreshes only when within 120 s of expiry | no call when fresh, one call when stale |
 | A9 | Refresh keeps old refresh/id token if the response omits them; fires `on_update` | callback receives new set |
 | A10 | `TokenSet` round-trips through `as_dict`; `subject` reads `oid`/`sub` from the id token | |
+| A11 | Token endpoint returns 5xx or an HTML error page | connection error, refresh token kept (no forced sign-in) |
+| A12 | Token endpoint returns 429 with `Retry-After` | rate-limit error carrying the delay |
+| A13 | Token endpoint rejects with a non-JSON body | auth error; request carries our `User-Agent` |
 
-### Client (`test_api_client.py`, aioresponses)
+### Client (`test_api_client.py`, HA's `AiohttpClientMocker`)
 | # | Case | Expectation |
 |---|---|---|
 | C1 | Every request carries `Authorization: Bearer`, `Api-Version: 2.0` | headers present |
@@ -46,6 +49,9 @@ Layer 3 runs before a release. It changes the real device and restores it afterw
 | C11 | `set_temperature`, schedule **off** → `Heat`/`Cool` | mirrors app |
 | C12 | `cancel_hold` per mode (Heat, Cool, Auto, Off) | null holds or no call |
 | C13 | List bodies as bare array or `{items:[…]}` | both parsed |
+| C14 | HTTP 429 with `Retry-After: 90` | `WattsHomeRateLimitError(retry_after=90)`, no retry inside the client |
+| C15 | HTTP 503 with `Retry-After` | API error that keeps `retry_after` |
+| C16 | `Retry-After` parsing | seconds, HTTP date, past date → 0, junk → none |
 
 ### Models (`test_api_models.py`)
 | # | Case | Expectation |
@@ -73,6 +79,9 @@ Layer 3 runs before a release. It changes the real device and restores it afterw
 | F6 | Same account twice | abort `already_configured` |
 | F7 | Reauth, same account | tokens replaced, `reauth_successful` |
 | F8 | Reauth, different account | abort `unique_id_mismatch` |
+| F9 | Rate limited during sign-in | form error `rate_limited` |
+| O1 | Options: set update interval | stored in entry options |
+| O2 | Options: interval outside 60–600 s | rejected |
 
 ### Setup and coordinator (`test_init.py`)
 | # | Case | Expectation |
@@ -83,6 +92,18 @@ Layer 3 runs before a release. It changes the real device and restores it afterw
 | I4 | Token refresh during a poll | new tokens written to the config entry |
 | I5 | Poll failure after setup | entities become unavailable, recover on next good poll |
 | I6 | Device registry entry | manufacturer Watts, model name |
+
+### Polling load and backoff (`test_init.py`)
+
+| ID | Scenario | Expected |
+|---|---|---|
+| P1 | Default interval | 120 s (the app's home-screen rate); 1 locations call + 1 devices call per location per poll |
+| P2 | Interval from options | used at setup |
+| P3 | Options changed while running | applied without a reload or a new sign-in |
+| P4 | Repeated failures | interval doubles 240 → 480 → 900 s cap; first success resets; ≤ 7 polls in a failing hour |
+| P5 | Server sends `Retry-After` | honoured when longer than the backoff, capped at 1 h |
+| P6 | Sign-in revoked | polling stops; one reauth flow |
+| P7 | `api.const.VERSION` | matches `manifest.json` |
 
 ### Climate (`test_climate.py`)
 | # | Case | Expectation |

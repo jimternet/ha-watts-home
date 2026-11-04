@@ -21,8 +21,9 @@ from urllib.parse import parse_qs, urlencode, urlparse
 
 import aiohttp
 
-from .const import AUTHORIZE_URL, CLIENT_ID, REDIRECT_URI, SCOPES, TOKEN_URL
-from .exceptions import WattsHomeAuthError, WattsHomeConnectionError
+from .const import AUTHORIZE_URL, CLIENT_ID, REDIRECT_URI, SCOPES, TOKEN_URL, USER_AGENT
+from .exceptions import WattsHomeAuthError, WattsHomeConnectionError, WattsHomeRateLimitError
+from .retry import parse_retry_after
 
 # Refresh this many seconds before the access token expires.
 _EXPIRY_MARGIN = 120
@@ -123,12 +124,28 @@ TokenCallback = Callable[[TokenSet], Awaitable[None] | None]
 
 async def _token_request(session: aiohttp.ClientSession, form: dict[str, str]) -> TokenSet:
     try:
-        async with session.post(TOKEN_URL, data=form) as resp:
-            body = await resp.json(content_type=None)
+        async with session.post(TOKEN_URL, data=form, headers={"User-Agent": USER_AGENT}) as resp:
+            status = resp.status
+            retry_after_header = resp.headers.get("Retry-After")
+            text = await resp.text()
     except (aiohttp.ClientError, TimeoutError) as err:
         raise WattsHomeConnectionError(f"Could not reach the Watts sign-in service: {err}") from err
-    if resp.status != 200 or "access_token" not in body:
-        desc = body.get("error_description") or body.get("error") or f"HTTP {resp.status}"
+    # Throttling and outages are temporary: don't treat them as a rejected sign-in.
+    if status == 429:
+        raise WattsHomeRateLimitError(
+            "The Watts sign-in service rate limited the request (HTTP 429)",
+            retry_after=parse_retry_after(retry_after_header),
+        )
+    if status >= 500:
+        raise WattsHomeConnectionError(f"The Watts sign-in service returned HTTP {status}")
+    try:
+        body = json.loads(text) if text else {}
+    except ValueError:
+        body = {}
+    if not isinstance(body, dict):
+        body = {}
+    if status != 200 or "access_token" not in body:
+        desc = body.get("error_description") or body.get("error") or f"HTTP {status}"
         raise WattsHomeAuthError(f"Token request failed: {desc}")
     return TokenSet(
         access_token=body["access_token"],

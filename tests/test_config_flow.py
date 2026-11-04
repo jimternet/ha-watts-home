@@ -10,9 +10,14 @@ from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from custom_components.watts_home.api import TokenSet, WattsHomeAuthError, WattsHomeConnectionError
+from custom_components.watts_home.api import (
+    TokenSet,
+    WattsHomeAuthError,
+    WattsHomeConnectionError,
+    WattsHomeRateLimitError,
+)
 from custom_components.watts_home.api.const import REDIRECT_URI
-from custom_components.watts_home.const import CONF_REDIRECT_URL, CONF_TOKEN, DOMAIN
+from custom_components.watts_home.const import CONF_REDIRECT_URL, CONF_SCAN_INTERVAL, CONF_TOKEN, DOMAIN
 
 from .conftest import USER_OID, token_dict
 
@@ -73,6 +78,7 @@ async def test_f2_accepts_chrome_console_line(hass: HomeAssistant, mock_api, exc
     [
         (WattsHomeAuthError("AADB2C90080"), "invalid_auth"),
         (WattsHomeConnectionError("down"), "cannot_connect"),
+        (WattsHomeRateLimitError("429", retry_after=60), "rate_limited"),
         (RuntimeError("boom"), "unknown"),
     ],
 )
@@ -121,3 +127,20 @@ async def test_f8_reauth_different_account(hass: HomeAssistant, config_entry, mo
         result = await hass.config_entries.flow.async_configure(result["flow_id"], _paste(result))
     assert result["type"] is FlowResultType.ABORT and result["reason"] == "unique_id_mismatch"
     assert config_entry.data[CONF_TOKEN]["refresh_token"] == "refresh-1"
+
+
+async def test_o1_options_flow_sets_interval(hass: HomeAssistant, config_entry):
+    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "init"
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {CONF_SCAN_INTERVAL: 300})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert config_entry.options == {CONF_SCAN_INTERVAL: 300}
+
+
+@pytest.mark.parametrize("value", [30, 601])
+async def test_o2_options_flow_rejects_out_of_range(hass: HomeAssistant, config_entry, value):
+    import voluptuous as vol
+
+    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    with pytest.raises(vol.Invalid):
+        await hass.config_entries.options.async_configure(result["flow_id"], {CONF_SCAN_INTERVAL: value})

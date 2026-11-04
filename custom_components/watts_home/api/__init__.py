@@ -5,7 +5,13 @@ Kept free of Home Assistant imports so it can later be published as a standalone
 
 from .auth import TokenManager, TokenSet, build_authorize_url, exchange_code, extract_code, generate_pkce
 from .client import WattsHomeClient
-from .exceptions import WattsHomeApiError, WattsHomeAuthError, WattsHomeConnectionError, WattsHomeError
+from .exceptions import (
+    WattsHomeApiError,
+    WattsHomeAuthError,
+    WattsHomeConnectionError,
+    WattsHomeError,
+    WattsHomeRateLimitError,
+)
 from .models import WattsDevice, WattsLocation
 
 __all__ = [
@@ -17,6 +23,7 @@ __all__ = [
     "WattsHomeClient",
     "WattsHomeConnectionError",
     "WattsHomeError",
+    "WattsHomeRateLimitError",
     "WattsLocation",
     "build_authorize_url",
     "exchange_code",

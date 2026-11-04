@@ -13,7 +13,8 @@ from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import (
@@ -21,12 +22,21 @@ from .api import (
     WattsHomeAuthError,
     WattsHomeClient,
     WattsHomeConnectionError,
+    WattsHomeRateLimitError,
     build_authorize_url,
     exchange_code,
     extract_code,
     generate_pkce,
 )
-from .const import CONF_REDIRECT_URL, CONF_TOKEN, DOMAIN
+from .const import (
+    CONF_REDIRECT_URL,
+    CONF_SCAN_INTERVAL,
+    CONF_TOKEN,
+    DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
+    MAX_SCAN_INTERVAL,
+    MIN_SCAN_INTERVAL,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -35,6 +45,11 @@ SCHEMA = vol.Schema({vol.Required(CONF_REDIRECT_URL): str})
 
 class WattsHomeConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> WattsHomeOptionsFlow:
+        return WattsHomeOptionsFlow()
 
     def __init__(self) -> None:
         self._new_attempt()
@@ -65,6 +80,8 @@ class WattsHomeConfigFlow(ConfigFlow, domain=DOMAIN):
             except WattsHomeAuthError as err:
                 _LOGGER.warning("Watts Home sign-in failed: %s", err)
                 errors["base"] = "invalid_auth"
+            except WattsHomeRateLimitError:
+                errors["base"] = "rate_limited"
             except WattsHomeConnectionError:
                 errors["base"] = "cannot_connect"
             except Exception:  # noqa: BLE001
@@ -88,3 +105,20 @@ class WattsHomeConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
             description_placeholders={"auth_url": self._auth_url},
         )
+
+
+class WattsHomeOptionsFlow(OptionsFlow):
+    """How often to poll the Watts cloud."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        current = self.config_entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_SCAN_INTERVAL, default=current): vol.All(
+                    vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL)
+                )
+            }
+        )
+        return self.async_show_form(step_id="init", data_schema=schema)
