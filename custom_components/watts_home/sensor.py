@@ -4,27 +4,40 @@ from __future__ import annotations
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import PERCENTAGE, UnitOfTemperature
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import WattsHomeConfigEntry
 from .api.models import SENSOR_KEYS
 from .entity import WattsHomeEntity
 
+_HUMIDITY = "humidity"
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: WattsHomeConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data
-    entities: list[SensorEntity] = []
-    for device_id, device in coordinator.data.devices.items():
-        for key in SENSOR_KEYS:
-            # Sensors that report absent at startup are skipped.
-            if device.sensor_value(key) is not None:
-                entities.append(WattsTemperatureSensor(coordinator, device_id, key))
-        if device.humidity is not None:
-            entities.append(WattsHumiditySensor(coordinator, device_id))
-    async_add_entities(entities)
+    known: set[tuple[str, str]] = set()
+
+    @callback
+    def _add_new_sensors() -> None:
+        # Probes that report absent are skipped. An offline device reports no probes at all, so
+        # checking on every poll adds its sensors as soon as it reconnects.
+        entities: list[SensorEntity] = []
+        for device_id, device in coordinator.data.devices.items():
+            for key in SENSOR_KEYS:
+                if (device_id, key) not in known and device.sensor_value(key) is not None:
+                    known.add((device_id, key))
+                    entities.append(WattsTemperatureSensor(coordinator, device_id, key))
+            if (device_id, _HUMIDITY) not in known and device.humidity is not None:
+                known.add((device_id, _HUMIDITY))
+                entities.append(WattsHumiditySensor(coordinator, device_id))
+        if entities:
+            async_add_entities(entities)
+
+    _add_new_sensors()
+    entry.async_on_unload(coordinator.async_add_listener(_add_new_sensors))
 
 
 class WattsTemperatureSensor(WattsHomeEntity, SensorEntity):

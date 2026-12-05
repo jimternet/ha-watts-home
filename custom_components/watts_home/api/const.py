@@ -31,5 +31,5 @@ APP_DASHBOARD_POLLING_SECONDS = 120
 APP_DETAIL_POLLING_SECONDS = 30
 
 # Keep in step with manifest.json (a test checks). Identifies this client honestly to Watts.
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 USER_AGENT = f"ha-watts-home/{VERSION} (+https://github.com/jimternet/ha-watts-home)"

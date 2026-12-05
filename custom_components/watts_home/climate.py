@@ -14,7 +14,7 @@ from homeassistant.components.climate import (
     HVACMode,
 )
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -49,11 +49,23 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: WattsHomeConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(
-        WattsThermostat(coordinator, device_id)
-        for device_id, device in coordinator.data.devices.items()
-        if device.is_thermostat
-    )
+    known: set[str] = set()
+
+    @callback
+    def _add_new_thermostats() -> None:
+        # A device that is offline reports no data, so it can't be recognised as a thermostat yet.
+        # Checking on every poll picks it up as soon as it reconnects.
+        new = [
+            device_id
+            for device_id, device in coordinator.data.devices.items()
+            if device_id not in known and device.is_thermostat
+        ]
+        if new:
+            known.update(new)
+            async_add_entities(WattsThermostat(coordinator, device_id) for device_id in new)
+
+    _add_new_thermostats()
+    entry.async_on_unload(coordinator.async_add_listener(_add_new_thermostats))
 
 
 class WattsThermostat(WattsHomeEntity, ClimateEntity):
