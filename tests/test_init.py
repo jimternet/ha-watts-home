@@ -186,3 +186,26 @@ async def test_p6_auth_failure_stops_polling(hass, init_integration, mock_api, f
 def test_p7_version_matches_manifest():
     manifest = Path(__file__).parents[1] / "custom_components" / "watts_home" / "manifest.json"
     assert json.loads(manifest.read_text())["version"] == VERSION
+
+
+# Devices that are offline when Home Assistant starts (TESTING.md I7) -------------------------
+async def test_i7_device_offline_at_startup_gets_entities_when_it_returns(
+    hass: HomeAssistant, us_units, config_entry, mock_api, freezer
+):
+    # What the cloud sends for a disconnected thermostat: no data block at all.
+    online_data = mock_api.device("dev-sunstat")["data"]
+    mock_api.device("dev-sunstat").update(data=None, isConnected=False)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("climate.bathroom_floor") is None
+
+    mock_api.device("dev-sunstat").update(data=online_data, isConnected=True)
+    await _tick(hass, freezer, UPDATE_INTERVAL)
+    assert hass.states.get("climate.bathroom_floor").state == "heat"
+    assert hass.states.get("sensor.bathroom_floor_room_temperature").state == "70.0"
+    assert hass.states.get("sensor.bathroom_floor_floor_temperature").state == "70.0"
+
+    # Later polls must not add the same entities twice.
+    await _tick(hass, freezer, UPDATE_INTERVAL)
+    assert len(hass.states.async_entity_ids("climate")) == 3
+    assert len(hass.states.async_entity_ids("sensor")) == 8

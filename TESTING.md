@@ -92,6 +92,7 @@ Layer 3 runs before a release. It changes the real device and restores it afterw
 | I4 | Token refresh during a poll | new tokens written to the config entry |
 | I5 | Poll failure after setup | entities become unavailable, recover on next good poll |
 | I6 | Device registry entry | manufacturer Watts, model name |
+| I7 | Device offline (no data) when HA starts, then reconnects | its entities are added on the next good poll, once |
 
 ### Polling load and backoff (`test_init.py`)
 
