@@ -31,4 +31,4 @@ async def test_s2_absent_and_faulted_probes_skipped(hass: HomeAssistant, init_in
     assert hass.states.get("sensor.living_room_floor_temperature") is None  # Absent
     assert hass.states.get("sensor.living_room_slab_temperature") is None  # Short
     assert hass.states.get("sensor.bathroom_floor_humidity") is None
-    assert len(hass.states.async_entity_ids("sensor")) == 8
+    assert len(hass.states.async_entity_ids("sensor")) == 9

@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .api import WattsDevice, WattsHomeAuthError, WattsHomeClient, WattsHomeError, WattsLocation
 from .const import (
+    ACTIVE_PERIOD,
+    ACTIVE_SCAN_INTERVAL,
     CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -34,7 +37,7 @@ def scan_interval(entry: ConfigEntry) -> timedelta:
 
 
 class WattsHomeCoordinator(DataUpdateCoordinator[WattsHomeData]):
-    """Polls the cloud and backs off when it fails.
+    """Polls the cloud, faster for a few minutes after a command, and backs off when it fails.
 
     Each failure doubles the interval (up to MAX_BACKOFF). A Retry-After from the server wins if
     it is longer (up to MAX_RETRY_AFTER). The first success returns to the normal interval.
@@ -52,6 +55,20 @@ class WattsHomeCoordinator(DataUpdateCoordinator[WattsHomeData]):
         )
         self.client = client
         self.failures = 0
+        self._active_until: datetime | None = None
+
+    @property
+    def normal_interval(self) -> timedelta:
+        """The interval to use while the cloud is reachable."""
+        if self._active_until and dt_util.utcnow() < self._active_until:
+            return min(self.base_interval, ACTIVE_SCAN_INTERVAL)
+        return self.base_interval
+
+    def poll_faster(self) -> None:
+        """Poll faster for ACTIVE_PERIOD. Takes effect when the next refresh is scheduled."""
+        self._active_until = dt_util.utcnow() + ACTIVE_PERIOD
+        if not self.failures:  # never cut a backoff short
+            self.update_interval = self.normal_interval
 
     async def _async_update_data(self) -> WattsHomeData:
         try:
@@ -68,7 +85,7 @@ class WattsHomeCoordinator(DataUpdateCoordinator[WattsHomeData]):
         if self.failures:
             _LOGGER.info("Watts Home is reachable again; polling every %s", self.base_interval)
         self.failures = 0
-        self.update_interval = self.base_interval
+        self.update_interval = self.normal_interval
         return data
 
     def _back_off(self, retry_after: float | None) -> None:

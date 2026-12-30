@@ -183,6 +183,35 @@ async def test_p6_auth_failure_stops_polling(hass, init_integration, mock_api, f
     assert [f["context"]["source"] for f in hass.config_entries.flow.async_progress()] == ["reauth"]
 
 
+async def _command(hass) -> None:
+    await hass.services.async_call(
+        "climate", "set_temperature", {"entity_id": "climate.bathroom_floor", "temperature": 72}, blocking=True
+    )
+    await hass.async_block_till_done()
+
+
+async def test_p8_polls_faster_for_a_while_after_a_command(hass, freezer, init_integration, mock_api):
+    coordinator = init_integration.runtime_data
+    await _command(hass)
+    start = _polls(mock_api)
+    await _tick(hass, freezer, timedelta(seconds=31))
+    assert _polls(mock_api) == start + 1
+    for _ in range(10):
+        await _tick(hass, freezer, timedelta(seconds=31))
+    assert coordinator.update_interval == timedelta(seconds=120)
+    start = _polls(mock_api)
+    await _tick(hass, freezer, timedelta(seconds=60))
+    assert _polls(mock_api) == start  # back to normal
+
+
+async def test_p9_faster_polling_never_shortens_a_backoff(hass, freezer, init_integration, mock_api):
+    coordinator = init_integration.runtime_data
+    mock_api.error = WattsHomeRateLimitError("429", retry_after=1800)
+    await _tick(hass, freezer, coordinator.update_interval)
+    coordinator.poll_faster()
+    assert coordinator.update_interval == timedelta(seconds=1800)
+
+
 def test_p7_version_matches_manifest():
     manifest = Path(__file__).parents[1] / "custom_components" / "watts_home" / "manifest.json"
     assert json.loads(manifest.read_text())["version"] == VERSION
@@ -208,4 +237,4 @@ async def test_i7_device_offline_at_startup_gets_entities_when_it_returns(
     # Later polls must not add the same entities twice.
     await _tick(hass, freezer, UPDATE_INTERVAL)
     assert len(hass.states.async_entity_ids("climate")) == 3
-    assert len(hass.states.async_entity_ids("sensor")) == 8
+    assert len(hass.states.async_entity_ids("sensor")) == 9

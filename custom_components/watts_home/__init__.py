@@ -11,7 +11,14 @@ from .api import TokenManager, TokenSet, WattsHomeClient
 from .const import CONF_TOKEN
 from .coordinator import WattsHomeCoordinator, scan_interval
 
-PLATFORMS: list[Platform] = [Platform.CLIMATE, Platform.SENSOR]
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.CLIMATE,
+    Platform.NUMBER,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SWITCH,
+]
 
 type WattsHomeConfigEntry = ConfigEntry[WattsHomeCoordinator]
 
@@ -39,7 +46,7 @@ async def _async_options_updated(hass: HomeAssistant, entry: WattsHomeConfigEntr
     if new != coordinator.base_interval:
         coordinator.base_interval = new
         if not coordinator.failures:
-            coordinator.update_interval = new
+            coordinator.update_interval = coordinator.normal_interval
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: WattsHomeConfigEntry) -> bool:

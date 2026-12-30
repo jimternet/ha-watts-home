@@ -1,0 +1,195 @@
+{
+  "_comment": "Redacted capture from a SunTouch ProMelt Smart Controller (reports as 671).",
+  "data": {
+    "DateTime": "2026-12-27T23:32:04Z",
+    "TZOffset": -18000,
+    "State": {
+      "Op": "Off",
+      "Sub": "None"
+    },
+    "Target": {
+      "Slab": {
+        "Val": 0,
+        "Status": "Off"
+      },
+      "MeltTime": {
+        "Val": 0,
+        "Status": "Absent"
+      }
+    },
+    "Sensors": {
+      "Outdoor": {
+        "Val": 34,
+        "Status": "Okay",
+        "State": "Okay"
+      },
+      "Slab": {
+        "Val": 44,
+        "Status": "Okay",
+        "State": "Okay"
+      },
+      "Water": {
+        "Val": "Dry",
+        "Status": "Okay",
+        "State": "Okay"
+      }
+    },
+    "Melt": {
+      "Active": 1,
+      "Val": 40,
+      "Min": 32,
+      "Max": 95,
+      "Steps": 1.0
+    },
+    "IdleEnable": {
+      "Active": 1,
+      "Val": "Off",
+      "Enum": [
+        "Off",
+        "On"
+      ]
+    },
+    "Idle": {
+      "Active": 0,
+      "Val": 20,
+      "Min": 20,
+      "Max": 95,
+      "Steps": 1.0
+    },
+    "StormEnable": {
+      "Active": 1,
+      "Val": "On",
+      "Enum": [
+        "Off",
+        "On"
+      ]
+    },
+    "Storm": {
+      "Active": 1,
+      "Val": 30,
+      "Min": 20,
+      "Max": 95,
+      "Steps": 1.0
+    },
+    "WWSDEnable": {
+      "Active": 1,
+      "Val": "Auto",
+      "Enum": [
+        "Auto",
+        "On"
+      ]
+    },
+    "WWSD": {
+      "Active": 0,
+      "Val": 36,
+      "Min": 32,
+      "Max": 95,
+      "Steps": 1.0
+    },
+    "CWCOEnable": {
+      "Active": 1,
+      "Val": "On",
+      "Enum": [
+        "Off",
+        "On"
+      ]
+    },
+    "CWCO": {
+      "Active": 1,
+      "Val": 5,
+      "Min": -30,
+      "Max": 50,
+      "Steps": 1.0
+    },
+    "MeltMan": {
+      "Active": 1,
+      "Val": "Stop",
+      "Enum": [
+        "Stop",
+        "Melt"
+      ]
+    },
+    "MeltManTime": {
+      "Active": 1,
+      "Val": 240,
+      "Min": 30,
+      "Max": 1440
+    },
+    "MeltAddTime": {
+      "Active": 1,
+      "Val": 120,
+      "Min": 0,
+      "Max": 360
+    },
+    "StormRunTime": {
+      "Active": 1,
+      "Val": 480,
+      "Min": 30,
+      "Max": 1440
+    },
+    "Sensitivity": {
+      "Active": 1,
+      "Val": "Auto",
+      "Enum": [
+        "Auto",
+        "Min",
+        "-2",
+        "-1",
+        "Mid",
+        "+1",
+        "+2",
+        "Max"
+      ]
+    },
+    "TempUnits": {
+      "Active": 1,
+      "Val": "F",
+      "Enum": [
+        "F",
+        "C"
+      ]
+    },
+    "Energy": {
+      "Heat": {
+        "Daily": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          2.0,
+          2.0,
+          1.0
+        ],
+        "Monthly": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          34.0,
+          3.0,
+          13.0
+        ]
+      }
+    },
+    "Units": "Imperial"
+  },
+  "isConnected": true,
+  "requestingUser": "**REDACTED**",
+  "deviceId": "dev-snow-671",
+  "name": "Balcony",
+  "modelId": 4,
+  "modelNumber": "671",
+  "deviceType": "SnowMelt",
+  "deviceTypeId": 4,
+  "location": {
+    "locationId": "loc-1",
+    "name": "My Location"
+  },
+  "imageUrl": null,
+  "isShared": false
+}

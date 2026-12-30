@@ -105,6 +105,8 @@ Layer 3 runs before a release. It changes the real device and restores it afterw
 | P5 | Server sends `Retry-After` | honoured when longer than the backoff, capped at 1 h |
 | P6 | Sign-in revoked | polling stops; one reauth flow |
 | P7 | `api.const.VERSION` | matches `manifest.json` |
+| P8 | Command sent | polls every 30 s for 5 minutes, then the normal interval |
+| P9 | Command period during a backoff | backoff is not shortened |
 
 ### Climate (`test_climate.py`)
 | # | Case | Expectation |
@@ -121,6 +123,9 @@ Layer 3 runs before a release. It changes the real device and restores it afterw
 | CL10 | PATCH reply merges into state immediately | state updates before next poll |
 | CL11 | Offline device | entity unavailable |
 | CL12 | Snowmelt device | no climate entity |
+
+### Snowmelt (`test_snowmelt.py`)
+Redacted 671 capture: readings, settings, wet/dry, offline, commands and command errors.
 
 ### Sensors and diagnostics (`test_sensor.py`, `test_diagnostics.py`)
 | # | Case | Expectation |

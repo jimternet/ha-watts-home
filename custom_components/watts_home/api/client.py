@@ -161,6 +161,12 @@ class WattsHomeClient:
     async def set_fan_mode(self, device_id: str, fan: str) -> WattsDevice | None:
         return await self.patch_device_settings(device_id, {"Fan": fan})
 
+    async def set_setting(self, device_id: str, key: str, value: str | float) -> WattsDevice | None:
+        """Write one {"Val": ...} setting. Whole numbers go out as ints, the way the API reports them."""
+        if isinstance(value, float) and value.is_integer():
+            value = int(value)
+        return await self.patch_device_settings(device_id, {key: value})
+
     async def set_location_away(self, location_id: str, away: bool) -> WattsLocation | None:
         """PATCH /Location/{id}/State with UpdateAwayStateRequest {awayState: 0 Home | 1 Away}."""
         body = await self.request("PATCH", "Location", location_id, "State", json={"awayState": 1 if away else 0})

@@ -19,7 +19,6 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import WattsHomeConfigEntry
-from .api import WattsHomeError
 from .entity import WattsHomeEntity
 
 # Watts Mode.Val <-> HA. "Emer" (emergency/aux heat) is reported as HEAT and exposed as a preset.
@@ -82,14 +81,6 @@ class WattsThermostat(WattsHomeEntity, ClimateEntity):
             if option.lower() == wanted:
                 return option
         return None
-
-    async def _run(self, coro) -> None:
-        try:
-            updated = await coro
-        except WattsHomeError as err:
-            raise HomeAssistantError(f"Watts Home command failed: {err}") from err
-        self.coordinator.apply_device_update(updated)
-        await self.coordinator.async_request_refresh()
 
     # state ------------------------------------------------------------------
     @property

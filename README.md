@@ -18,6 +18,8 @@ SunStat, tekmar and Watts floor-heating thermostats, setpoint controls and snowm
 - Setpoint changes behave like the app: with the device schedule **on**, a change is a temporary hold.
   With the schedule **off**, it becomes the new setpoint.
 - **Sensors** for each connected probe (room, floor, outdoor, slab, water) and humidity.
+- **Snowmelt controls**: state, wet/dry snow sensor, manual melt switch, and the control's settings: melt, idle,
+  storm, warm weather and cold weather temperatures, run times and sensor sensitivity.
 - **Diagnostics** download with the raw device data (sign-in tokens and your address are removed).
 - Polls the Watts cloud every 120 seconds by default. No local or Bluetooth control: the devices only talk to the cloud.
 
@@ -29,7 +31,7 @@ SunStat, tekmar and Watts floor-heating thermostats, setpoint controls and snowm
 | SunStat / SunStat Gen IV / SunStat Baseboard | Should work (same data format as Core Plus); untested |
 | tekmar 561 / 562 / 563 / 564 thermostats | Should work; untested |
 | tekmar Setpoint Control 170 | Climate + water temperature; untested |
-| tekmar Snowmelt 670 / 671 | Sensors only so far |
+| tekmar Snowmelt 670 / 671 | 671 tested on real hardware (SunTouch ProMelt Smart Controller): readings, manual melt and all settings. 670 untested |
 
 If you have one of the untested devices, open an issue with a **diagnostics download** attached
 (Settings → Devices & services → Watts Home → ⋮ → Download diagnostics).
@@ -68,6 +70,8 @@ The integration tries to look like one more phone running the Watts app, not a s
   plus a token refresh roughly every 15 minutes.
 - **Interval:** 120 s by default, the same as the app's home screen. Change it under
   Settings → Devices & services → Watts Home → **Configure** (60–600 s).
+- **After a change** made from Home Assistant, it polls every 30 s for 5 minutes, like the app does with a device
+  screen open, then returns to the normal interval. Failures still back off.
 - **Changes** (temperature, mode, fan) send one `PATCH` and then refresh once. Home Assistant spaces
   those refreshes at least 10 s apart.
 - **Backoff:** when Watts is down or slow, the interval doubles after each failure up to 15 minutes.
@@ -107,7 +111,7 @@ tests_live/       opt-in tests against the real cloud
 
 ## Known gaps
 
-- Location home/away (the client supports it; no entity yet), schedule editing, snowmelt controls,
+- Location home/away (the client supports it; no entity yet), schedule editing,
   demand-response opt-out, energy usage sensors.
 - Brand icon not yet submitted to `home-assistant/brands`.
 

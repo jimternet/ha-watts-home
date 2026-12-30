@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import PERCENTAGE, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
@@ -12,6 +14,7 @@ from .api.models import SENSOR_KEYS
 from .entity import WattsHomeEntity
 
 _HUMIDITY = "humidity"
+_STATE = "state"
 
 
 async def async_setup_entry(
@@ -33,6 +36,9 @@ async def async_setup_entry(
             if (device_id, _HUMIDITY) not in known and device.humidity is not None:
                 known.add((device_id, _HUMIDITY))
                 entities.append(WattsHumiditySensor(coordinator, device_id))
+            if (device_id, _STATE) not in known and device.is_snowmelt and device.operating_state is not None:
+                known.add((device_id, _STATE))
+                entities.append(WattsSnowmeltStateSensor(coordinator, device_id))
         if entities:
             async_add_entities(entities)
 
@@ -72,3 +78,22 @@ class WattsHumiditySensor(WattsHomeEntity, SensorEntity):
     @property
     def native_value(self) -> float | None:
         return self.device.humidity
+
+
+class WattsSnowmeltStateSensor(WattsHomeEntity, SensorEntity):
+    """What a snowmelt control is doing: Off, Idle, Storm, Melt..."""
+
+    _attr_name = "State"
+    _attr_icon = "mdi:snowflake-melt"
+
+    def __init__(self, coordinator, device_id: str) -> None:
+        super().__init__(coordinator, device_id)
+        self._attr_unique_id = f"{device_id}_state"
+
+    @property
+    def native_value(self) -> str | None:
+        return self.device.operating_state
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"substate": self.device.operating_substate}
